@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Satélite da Lavoura · B&amp;C</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+/* VOICE: laudo técnico de campo, sóbrio e direto
+   IDEA: um "raio-x" de 25 anos da lavoura — a safra do cliente contra o histórico do próprio chão
+   PICTURE: faixa do normal (25 anos) com a safra escolhida por cima, e o ranking das safras
+   COLOUR/TYPE: verde-escuro do escritório, vermelho só para queda; Public Sans
+   LAYOUT: coluna única para tablet/celular: local → resultado → gráficos → texto para a Central */
+:root{color-scheme:light dark;
+  --bg:light-dark(#eef2ec,#0f1712);--card:light-dark(#fff,#18231c);--ink:light-dark(#14241a,#e8efe9);--mut:light-dark(#56655b,#9daea2);
+  --line:light-dark(#cfd8d0,#2f3f34);--ac:light-dark(#1c6a3c,#5fc286);--ac2:light-dark(#dfeadf,#203227);--acInk:light-dark(#fff,#08130c);
+  --red:light-dark(#a8281e,#f08a80);--red2:light-dark(#f6dedb,#3d1d1a);--amb:light-dark(#9a6200,#e5b453);--amb2:light-dark(#f6ead0,#3a2f14);--band:light-dark(#cfe2d3,#264232)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:20px 14px 60px}
+h1{font-size:30px;line-height:1.08;margin:0 0 4px;text-wrap:balance}
+h2{font-size:21px;margin:0 0 8px;line-height:1.2}
+.sub{color:var(--mut);font-size:15px;margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px}
+input,select{font:inherit;font-size:16px;width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+input:focus,select:focus,button:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:1px}
+.btn{font:inherit;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none;padding:0 14px;text-align:center}
+.btn.pri{background:var(--ac);border-color:var(--ac);color:var(--acInk);font-size:18px}
+.btn:disabled{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 150px}
+.hint{color:var(--mut);font-size:14px;margin:8px 0 0}
+.hide{display:none!important}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.seg button{font:inherit;font-size:15px;font-weight:600;padding:9px 14px;border-radius:99px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-height:44px}
+.seg button.on{background:var(--ac);border-color:var(--ac);color:var(--acInk)}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:s .8s linear infinite;vertical-align:-3px}
+@keyframes s{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+details summary{cursor:pointer;font-weight:700}
+.warn{background:var(--amb2);color:var(--amb);border-radius:10px;padding:10px 12px;font-size:15px;margin-top:10px}
+.err{background:var(--red2);color:var(--red);border-radius:10px;padding:10px 12px;font-size:15px;margin-top:10px}
+</style>
+</head>
+<body>
+<main>
+<h1>Satélite da lavoura</h1>
+<p class="sub">25 anos de NDVI do mesmo ponto (Embrapa SATVeg). Compara a safra do cliente com o histórico do próprio chão.</p>
+
+<style>
+.verd{border-radius:14px;padding:18px;margin-bottom:12px;color:#fff;background:#1c6a3c}
+.verd.bad{background:#a8281e}.verd.mid{background:#9a6200}.verd.na{background:#56655b}
+.verd small{opacity:.85;font-size:13px;display:block}
+.verd .big{font-size:clamp(30px,8vw,46px);font-weight:800;line-height:1.05;margin:4px 0}
+.verd p{margin:6px 0 0;font-size:16px}
+.kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.kp div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.kp b{display:block;font-size:22px;line-height:1.1;white-space:nowrap}
+.kp span{font-size:12.5px;color:var(--mut)}
+@media (max-width:420px){.kp b{font-size:18px}}
+.fig{position:relative;height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig.sm{height:230px}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut);margin-top:6px}
+.leg i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:5px;vertical-align:0}
+.out{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:15px;max-height:340px;overflow:auto}
+ol.how{padding-left:22px;margin:8px 0 0;font-size:15px}ol.how li{margin-bottom:6px}
+.ex{display:inline-block;font-size:12px;font-weight:700;background:var(--amb2);color:var(--amb);border-radius:99px;padding:2px 10px;margin-bottom:8px}
+</style>
+
+<!-- LOCAL -->
+<section class="card" id="cLocal">
+  <h2>1. Onde fica a lavoura</h2>
+  <label for="nome">Fazenda ou produtor</label>
+  <input id="nome" placeholder="Ex.: Fazenda Boa Vista – Sr. Albino">
+  <label for="coord">Coordenadas ou link do Google Maps</label>
+  <input id="coord" placeholder="-23.3103, -51.1628" inputmode="text" autocomplete="off">
+  <p class="hint">No Google Maps, segure o dedo no meio da lavoura e copie os números. Pode colar o link inteiro.</p>
+  <label>Safra para analisar</label>
+  <div class="seg" id="tipo">
+    <button data-t="auto" class="on">Automático</button>
+    <button data-t="verao">Verão (soja/milho)</button>
+    <button data-t="safrinha">Safrinha</button>
+    <button data-t="inverno">Inverno (trigo)</button>
+    <button data-t="ano">Ano inteiro</button>
+  </div>
+  <label class="row" style="align-items:center;gap:10px;color:var(--ink);font-size:15px;margin-top:14px">
+    <input type="checkbox" id="multi" checked style="width:22px;height:22px;flex:0 0 22px"> <span style="flex:1">Precisão máxima: ler 5 pontos ao redor e descartar os que não são lavoura</span>
+  </label>
+  <button class="btn pri" id="go" style="margin-top:14px">📡 Analisar 25 anos de satélite</button>
+  <p class="hint" id="msg"></p>
+</section>
+
+<!-- RESULTADO -->
+<section id="res" class="hide">
+  <div id="exTag"></div>
+  <div class="verd" id="verd"></div>
+  <div class="kp" id="kp"></div>
+
+  <div class="card">
+    <h2 id="g1t">A safra contra o normal do próprio chão</h2>
+    <div class="fig"><svg id="g1"></svg></div>
+    <div class="leg"><span><i style="background:var(--band)"></i>Faixa normal (80% dos anos)</span><span><i style="background:var(--mut);height:3px"></i>Mediana de 25 anos</span><span><i style="background:var(--red);height:4px"></i>Safra analisada</span></div>
+  </div>
+
+  <div class="card">
+    <h2>Todas as safras, ano a ano</h2>
+    <div class="fig sm"><svg id="g2"></svg></div>
+    <p class="hint">Toque numa barra para analisar aquela safra. Barra = vigor acumulado na safra (soma do NDVI acima do solo nu), o que mais acompanha a produtividade.</p>
+  </div>
+
+  <div class="card" id="cQual"></div>
+
+  <div class="card">
+    <h2>Levar para a Central</h2>
+    <div class="out" id="txt"></div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn pri" id="cp">📋 Copiar resumo</button>
+      <button class="btn" id="png">🖼️ Salvar imagem do laudo</button>
+    </div>
+    <p class="hint">Na Central, cole o resumo no passo 5 do caso (Lavoura) ou em Analisar lavoura. A imagem serve para o diagnóstico do cliente.</p>
+  </div>
+</section>
+
+<!-- CONFIG -->
+<details class="card" id="cfg">
+  <summary>🔑 Chave da Embrapa (AgroAPI)</summary>
+  <p class="hint">Fica salva só neste aparelho. Cadastro grátis em agroapi.cnptia.embrapa.br → contratar a API SATVeg → criar uma aplicação → copiar as chaves.</p>
+  <label for="ck">Consumer Key</label><input id="ck" autocomplete="off">
+  <label for="cs">Consumer Secret</label><input id="cs" type="password" autocomplete="off">
+  <label for="tk">Ou cole um Access Token pronto</label><input id="tk" autocomplete="off" placeholder="opcional">
+  <div class="row" style="margin-top:12px"><button class="btn pri" id="save">Salvar e testar</button><button class="btn" id="demo">Ver tela de exemplo</button></div>
+  <p class="hint" id="cfgMsg"></p>
+  <details style="margin-top:10px"><summary style="font-weight:500;color:var(--mut)">Avançado</summary>
+    <label for="base">Endereço da API</label><input id="base" value="https://api.cnptia.embrapa.br/satveg/v1">
+    <p class="hint">Cada análise usa 1 consulta (ou 5 na precisão máxima). Resultados ficam guardados 7 dias neste aparelho para não gastar consulta de novo.</p>
+  </details>
+</details>
+
+<p class="hint" style="text-align:center">Dados: Embrapa SATVeg · MODIS Terra/Aqua (MOD13Q1/MYD13Q1), 250 m, a cada 8–16 dias desde 2000. Indício técnico, não substitui laudo agronômico.</p>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const LS={get(k,d){try{const v=localStorage.getItem('sat_'+k);return v==null?d:JSON.parse(v);}catch(_){return d;}},set(k,v){try{localStorage.setItem('sat_'+k,JSON.stringify(v));}catch(_){}}};
+const fmtN=(n,d=2)=>n==null||isNaN(n)?'—':n.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmtD=d=>d.toLocaleDateString('pt-BR');
+const pct=n=>(n>0?'+':'')+Math.round(n*100)+'%';
+const med=a=>{const s=a.filter(x=>x!=null&&!isNaN(x)).sort((x,y)=>x-y);if(!s.length)return null;const m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2;};
+const quant=(a,q)=>{const s=a.filter(x=>x!=null&&!isNaN(x)).sort((x,y)=>x-y);if(!s.length)return null;const p=(s.length-1)*q,i=Math.floor(p);return s[i]+(s[Math.min(i+1,s.length-1)]-s[i])*(p-i);};
+const corr=(a,b)=>{const n=Math.min(a.length,b.length);if(n<10)return 0;let ma=0,mb=0;for(let i=0;i<n;i++){ma+=a[i];mb+=b[i];}ma/=n;mb/=n;let sab=0,sa=0,sb=0;for(let i=0;i<n;i++){const x=a[i]-ma,y=b[i]-mb;sab+=x*y;sa+=x*x;sb+=y*y;}return sa&&sb?sab/Math.sqrt(sa*sb):0;};
+
+/* ---------- coordenadas ---------- */
+function parseLoc(t){
+  t=String(t||'').trim();
+  let m=t.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||t.match(/[?&](?:q|query|ll|destination|center)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/i)||t.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+  if(m)return {lat:+m[1],lon:+m[2]};
+  const g=[...t.matchAll(/(\d{1,3})\s*[°º]\s*(\d{1,2})\s*['’′]\s*([\d.,]+)?\s*(?:["”″]|'')?\s*([NSLOEW])/gi)];
+  if(g.length>=2){const cv=x=>{let v=+x[1]+(+x[2])/60+(x[3]?parseFloat(x[3].replace(',','.'))/3600:0);if(/[SOW]/i.test(x[4]))v=-v;return v;};const a=cv(g[0]),b=cv(g[1]);return /[NS]/i.test(g[0][4])?{lat:a,lon:b}:{lat:b,lon:a};}
+  m=t.match(/(-?\d{1,2}[.,]\d+)\s*[,;\s]\s*(-?\d{1,3}[.,]\d+)/);
+  if(m)return {lat:+m[1].replace(',','.'),lon:+m[2].replace(',','.')};
+  return null;
+}
+const okBR=p=>p&&p.lat>-34.5&&p.lat<6&&p.lon>-74.5&&p.lon<-28;
+
+/* ---------- API ---------- */
+async function token(force){
+  const tk=$('tk').value.trim();if(tk)return tk;
+  const c=LS.get('tok',null);if(!force&&c&&c.exp>Date.now()+60e3)return c.t;
+  const k=$('ck').value.trim(),s=$('cs').value.trim();
+  if(!k||!s)throw {code:'nokey'};
+  const r=await fetch('https://api.cnptia.embrapa.br/token',{method:'POST',headers:{'Authorization':'Basic '+btoa(k+':'+s),'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=client_credentials'});
+  if(!r.ok)throw {code:'auth',status:r.status};
+  const j=await r.json();LS.set('tok',{t:j.access_token,exp:Date.now()+((j.expires_in||3600)*1000)});return j.access_token;
+}
+function pickSeries(j){
+  const find=(o,k)=>{if(!o||typeof o!=='object')return null;if(Array.isArray(o[k]))return o[k];for(const v of Object.values(o)){const r=find(v,k);if(r)return r;}return null;};
+  const v=find(j,'listaSerie'),d=find(j,'listaDatas');
+  if(!v||!d)throw {code:'formato'};
+  const pd=s=>{s=String(s);let m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return new Date(+m[1],m[2]-1,+m[3]);m=s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);if(m)return new Date(+m[3],m[2]-1,+m[1]);return null;};
+  const out=[];for(let i=0;i<Math.min(v.length,d.length);i++){const dt=pd(d[i]),x=parseFloat(v[i]);if(dt&&!isNaN(x)&&x>-0.2&&x<=1)out.push({d:dt,v:x});}
+  out.sort((a,b)=>a.d-b.d);return out;
+}
+async function serie(p){
+  const key=`s_${p.lat.toFixed(4)}_${p.lon.toFixed(4)}`;const c=LS.get(key,null);
+  if(c&&c.t>Date.now()-7*864e5)return c.s.map(x=>({d:new Date(x[0]),v:x[1]}));
+  const base=$('base').value.trim().replace(/\/$/,'');
+  const q=`tipoPerfil=ndvi&satelite=comb&latitude=${p.lat.toFixed(6)}&longitude=${p.lon.toFixed(6)}&preFiltro=3&filtro=sav&parametroFiltro=3`;
+  let t=await token();
+  let r=await fetch(`${base}/series?${q}`,{headers:{Authorization:'Bearer '+t,Accept:'application/json'}});
+  if(r.status===401){t=await token(true);r=await fetch(`${base}/series?${q}`,{headers:{Authorization:'Bearer '+t,Accept:'application/json'}});}
+  if(r.status===429)throw {code:'cota'};
+  if(!r.ok)throw {code:'http',status:r.status,txt:(await r.text()).slice(0,200)};
+  const s=pickSeries(await r.json());
+  LS.set(key,{t:Date.now(),s:s.map(x=>[x.d.getTime(),x.v])});
+  return s;
+}
+
+/* ---------- análise ---------- */
+const JAN=[ // tipo: [início (mês,dia), fim (mês,dia), cruza ano?, rótulo]
+  ['verao',[8,1],[3,30],true,(y)=>`Safra verão ${String(y).slice(2)}/${String(y+1).slice(2)}`],
+  ['safrinha',[0,15],[6,31],false,(y)=>`Safrinha ${y}`],
+  ['inverno',[4,1],[9,31],false,(y)=>`Inverno ${y}`],
+  ['ano',[6,1],[5,30],true,(y)=>`Ano agrícola ${String(y).slice(2)}/${String(y+1).slice(2)}`]];
+const NOME={verao:'verão',safrinha:'safrinha',inverno:'inverno',ano:'ano agrícola'};
+function janelas(tipo,s){
+  const [,a,b,cruza,lab]=JAN.find(j=>j[0]===tipo);
+  const y0=s[0].d.getFullYear()-1,y1=s[s.length-1].d.getFullYear();const out=[];
+  for(let y=y0;y<=y1;y++){const ini=new Date(y,a[0],a[1]),fim=new Date(cruza?y+1:y,b[0],b[1]);out.push({y,ini,fim,label:lab(y)});}
+  return out;
+}
+function autoTipo(s){ // mês do pico da mediana mensal
+  const m=Array.from({length:12},()=>[]);s.forEach(x=>m[x.d.getMonth()].push(x.v));
+  const mm=m.map(med);let pk=0;mm.forEach((v,i)=>{if(v!=null&&v>(mm[pk]??-1))pk=i;});
+  return [11,0,1,2].includes(pk)?'verao':[3,4,5].includes(pk)?'safrinha':[6,7,8].includes(pk)?'inverno':'verao';
+}
+function analisar(s,tipo,alvoY){
+  const base=quant(s.map(x=>x.v),0.08); // solo nu / palhada
+  const W=janelas(tipo,s);
+  const dias=w=>Math.round((w.fim-w.ini)/864e5);
+  const safras=W.map(w=>{
+    const pts=s.filter(x=>x.d>=w.ini&&x.d<=w.fim);
+    const esperado=dias(w)/8;
+    let integ=0;for(let i=1;i<pts.length;i++){const dt=(pts[i].d-pts[i-1].d)/864e5;integ+=dt*(Math.max(0,pts[i].v-base)+Math.max(0,pts[i-1].v-base))/2;}
+    const pico=pts.length?Math.max(...pts.map(p=>p.v)):null;
+    const ampl=pts.length?pico-Math.min(...pts.map(p=>p.v)):0;
+    return {...w,pts,integ,pico,ampl,cobertura:pts.length/esperado,completa:pts.length/esperado>=0.75};
+  });
+  const comp=safras.filter(x=>x.completa);
+  const ref=v=>{const m=med(v),mad=med(v.map(x=>Math.abs(x-m)))*1.4826;return {m,sd:mad||1e-9};};
+  // curva normal por dia da safra (passo 8 dias)
+  const N=Math.ceil(dias(W[0])/8)+1;const clim=[];
+  for(let k=0;k<N;k++){const vs=[];comp.forEach(sf=>{const t=new Date(sf.ini.getTime()+k*8*864e5);let best=null,bd=1e9;sf.pts.forEach(p=>{const dd=Math.abs(p.d-t);if(dd<bd){bd=dd;best=p;}});if(best&&bd<=6*864e5)vs.push(best.v);});
+    clim.push({k,p10:quant(vs,.1),p50:med(vs),p90:quant(vs,.9),n:vs.length});}
+  const RI=ref(comp.map(x=>x.integ)),RP=ref(comp.map(x=>x.pico));
+  safras.forEach(sf=>{sf.anom=RI.m?(sf.integ-RI.m)/RI.m:0;sf.z=(sf.integ-RI.m)/RI.sd;sf.picoAnom=RP.m?(sf.pico-RP.m)/RP.m:0;});
+  const ord=comp.slice().sort((a,b)=>a.integ-b.integ);
+  ord.forEach((x,i)=>x.rank=i+1);
+  // safra-alvo: escolhida, senão a pior das últimas 4 completas, senão a última
+  const recentes=comp.slice(-4);
+  let alvo=alvoY!=null?safras.find(x=>x.y===alvoY):recentes.slice().sort((a,b)=>a.integ-b.integ)[0];
+  const atual=safras.filter(x=>x.pts.length&&!x.completa).pop();
+  if(!alvo)alvo=comp[comp.length-1];
+  // quando a lavoura saiu do normal
+  let ini=null,fim=null,pior=null;
+  if(alvo){const topo=Math.max(...clim.map(c=>c.p50??0)),corte=base+(topo-base)*0.3;let run=[];
+    alvo.pts.forEach(p=>{const k=Math.round((p.d-alvo.ini)/864e5/8);const c=clim[k];if(!c||c.p10==null||c.p50<corte){run=[];return;}const gap=p.v-c.p50;
+      if(p.v<c.p10){run.push(p.d);if(run.length>=2){if(!ini)ini=run[0];fim=p.d;}}else run=[];
+      if(!pior||gap<pior.gap)pior={gap,d:p.d,v:p.v,n:c.p50};});}
+  const amplMed=med(comp.map(x=>x.ampl));
+  let nivel='ok';if(alvo&&alvo.completa){if(alvo.anom<=-0.2&&alvo.z<=-1.3)nivel='bad';else if(alvo.anom<=-0.1||alvo.z<=-1)nivel='mid';}else nivel='na';
+  return {base,safras,comp,clim,alvo,atual,ini,fim,pior,amplMed,nivel,tipo,RI,RP,total:comp.length};
+}
+
+/* ---------- consenso de pixels ---------- */
+async function lerPontos(p,multi,prog){
+  const off=0.0024; // ≈ 250 m, um pixel MODIS
+  const pts=multi?[[0,0],[off,0],[-off,0],[0,off],[0,-off]]:[[0,0]];
+  const out=[];
+  for(let i=0;i<pts.length;i++){prog(i+1,pts.length);const q={lat:p.lat+pts[i][0],lon:p.lon+pts[i][1]/Math.cos(p.lat*Math.PI/180)};
+    try{out.push({p:q,s:await serie(q),c:i===0});}catch(e){if(i===0)throw e;}}
+  const c=out[0];if(out.length===1)return {s:c.s,usados:1,lidos:1};
+  const mapa=new Map(c.s.map(x=>[x.d.getTime(),x.v]));
+  const bons=out.filter(o=>{if(o.c)return true;const a=[],b=[];o.s.forEach(x=>{const v=mapa.get(x.d.getTime());if(v!=null){a.push(v);b.push(x.v);}});o.r=corr(a,b);return o.r>=0.8;});
+  const s=c.s.map(x=>{const vs=bons.map(o=>o.c?x.v:o.s.find(y=>y.d.getTime()===x.d.getTime())?.v).filter(v=>v!=null);return {d:x.d,v:med(vs)};});
+  return {s,usados:bons.length,lidos:out.length};
+}
+
+/* ---------- desenho ---------- */
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+const css=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color;};
+let R=null,S=null,META=null;
+function g1(){
+  const svg=$('g1');if(!R||!R.alvo)return;const W=svg.clientWidth,H=svg.clientHeight,pl=W<520?30:40,pr=10,pt=12,pb=28;
+  const N=R.clim.length,x=k=>pl+(W-pl-pr)*k/(N-1),y=v=>pt+(H-pt-pb)*(1-(v-0)/(1-0));
+  const band=R.clim.filter(c=>c.p10!=null);
+  let h='';
+  [0,.2,.4,.6,.8,1].forEach(v=>{h+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="${css('--line')}" stroke-width="1"/><text x="${pl-6}" y="${y(v)+4}" font-size="11" text-anchor="end" fill="${css('--mut')}">${fmtN(v,1)}</text>`;});
+  // meses
+  for(let k=0;k<N;k+=W<520?8:4){const d=new Date(R.alvo.ini.getTime()+k*8*864e5);h+=`<text x="${x(k)}" y="${H-8}" font-size="11" text-anchor="middle" fill="${css('--mut')}">${d.toLocaleDateString('pt-BR',{month:'short'}).replace('.','')}</text>`;}
+  h+=`<path d="M${band.map(c=>x(c.k)+','+y(c.p90)).join('L')}L${band.slice().reverse().map(c=>x(c.k)+','+y(c.p10)).join('L')}Z" fill="${css('--band')}"/>`;
+  h+=`<path d="M${band.map(c=>x(c.k)+','+y(c.p50)).join('L')}" fill="none" stroke="${css('--mut')}" stroke-width="2" stroke-dasharray="5 4"/>`;
+  const pts=R.alvo.pts.map(p=>({k:(p.d-R.alvo.ini)/864e5/8,v:p.v}));
+  if(R.ini){const k0=(R.ini-R.alvo.ini)/864e5/8,k1=(R.fim-R.alvo.ini)/864e5/8;h+=`<rect x="${x(k0)}" y="${pt}" width="${Math.max(3,x(k1)-x(k0))}" height="${H-pt-pb}" fill="${css('--red')}" opacity=".08"/>`;}
+  const cor=R.nivel==='bad'?css('--red'):R.nivel==='mid'?css('--amb'):css('--ac');
+  if(pts.length)h+=`<path d="M${pts.map(p=>x(p.k)+','+y(p.v)).join('L')}" fill="none" stroke="${cor}" stroke-width="3.5" stroke-linejoin="round"/>`;
+  if(R.atual&&R.atual!==R.alvo&&R.atual.pts.length){const ap=R.atual.pts.map(p=>({k:(p.d-R.atual.ini)/864e5/8,v:p.v}));h+=`<path d="M${ap.map(p=>x(p.k)+','+y(p.v)).join('L')}" fill="none" stroke="${css('--ink')}" stroke-width="1.5" opacity=".55"/>`;}
+  if(R.pior&&R.pior.gap<0){const k=(R.pior.d-R.alvo.ini)/864e5/8;h+=`<circle cx="${x(k)}" cy="${y(R.pior.v)}" r="5" fill="${cor}" stroke="${css('--card')}" stroke-width="2"/>`;}
+  svg.innerHTML=h;
+}
+function g2(){
+  const svg=$('g2');if(!R)return;const W=svg.clientWidth,H=svg.clientHeight,pl=8,pr=8,pt=10,pb=W<520?22:26;
+  const L=R.comp.slice();const mx=Math.max(...L.map(s=>s.integ))*1.08||1;const bw=(W-pl-pr)/L.length;
+  let h=`<line x1="${pl}" x2="${W-pr}" y1="${pt+(H-pt-pb)*(1-R.RI.m/mx)}" y2="${pt+(H-pt-pb)*(1-R.RI.m/mx)}" stroke="${css('--mut')}" stroke-dasharray="5 4"/>`;
+  L.forEach((s,i)=>{const bh=(H-pt-pb)*s.integ/mx,xx=pl+i*bw+bw*.12,sel=R.alvo&&s.y===R.alvo.y;
+    const c=sel?(R.nivel==='bad'?css('--red'):R.nivel==='mid'?css('--amb'):css('--ac')):s.anom<=-0.2?css('--red'):css('--band');
+    h+=`<rect data-y="${s.y}" x="${xx}" y="${H-pb-bh}" width="${bw*.76}" height="${bh}" rx="2" fill="${c}" opacity="${sel?1:.85}" style="cursor:pointer"><title>${s.label}: ${pct(s.anom)}</title></rect>`;
+    const step=W<520?Math.ceil(L.length/6):Math.ceil(L.length/12);
+    if(i%step===0||sel)h+=`<text x="${xx+bw*.38}" y="${H-6}" font-size="10.5" text-anchor="middle" fill="${sel?css('--ink'):css('--mut')}" font-weight="${sel?700:400}">${String(s.y).slice(2)}</text>`;});
+  svg.innerHTML=h;
+  svg.querySelectorAll('rect[data-y]').forEach(r=>r.onclick=()=>{R=analisar(S,R.tipo,+r.dataset.y);render();});
+}
+let ro1=null,ro2=null;
+function render(){
+  const a=R.alvo;$('res').classList.remove('hide');
+  $('exTag').innerHTML=META.demo?'<span class="ex">DADOS FICTÍCIOS — só para ver a tela</span>':'';
+  const v=$('verd');v.className='verd '+R.nivel;
+  const pos=a&&a.rank?`${a.rank}ª pior de ${R.total} safras`:'';
+  const tit=R.nivel==='bad'?'Quebra forte':R.nivel==='mid'?'Queda moderada':R.nivel==='ok'?'Safra dentro do normal':'Safra incompleta';
+  v.innerHTML=`<small></small><div class="big"></div><p></p>`;
+  v.querySelector('small').textContent=`${META.nome||'Lavoura'} · ${a?a.label:''}`;
+  v.querySelector('.big').textContent=a&&a.completa?`${pct(a.anom)} de vigor`:tit;
+  v.querySelector('p').textContent=a&&a.completa?`${tit} · ${pos}${a.rank===1?' — a pior desde '+R.comp[0].y:''}`:'A safra ainda não terminou ou faltam imagens. Escolha outra safra no gráfico de barras.';
+  const k=$('kp');k.innerHTML='';
+  [[a?fmtN(a.pico):'—','Pico de NDVI'],[fmtN(R.RP.m),'Pico normal'],[R.ini?fmtD(R.ini).slice(0,5)+'–'+fmtD(R.fim).slice(0,5):'—','Abaixo do normal']].forEach(([b,s])=>{const d=document.createElement('div');d.innerHTML='<b></b><span></span>';d.querySelector('b').textContent=b;d.querySelector('span').textContent=s;k.appendChild(d);});
+  $('g1t').textContent=`${a?a.label:''} contra o normal de ${R.total} safras`;
+  // qualidade
+  const q=$('cQual');q.innerHTML='<h2>Confiabilidade</h2>';
+  const li=[];
+  li.push(`Ponto ${META.p.lat.toFixed(5)}, ${META.p.lon.toFixed(5)} · ${META.usados} de ${META.lidos} pixel(s) de 250 m concordaram e entraram na média.`);
+  li.push(`${R.total} safras completas de ${NOME[R.tipo]} desde ${R.comp[0]?.y}. Imagens desta safra: ${a?Math.round(Math.min(1,a.cobertura)*100):0}% do esperado.`);
+  if(R.amplMed<0.2)li.push('⚠️ O ponto quase não tem ciclo de lavoura (pode ser pasto, mata ou cana). Confira no mapa se o ponto está dentro da lavoura.');
+  if(META.usados<META.lidos)li.push(`${META.lidos-META.usados} pixel(s) vizinho(s) descartado(s) por terem comportamento diferente (estrada, mata, pasto ou outra cultura).`);
+  if(R.atual&&R.atual!==a)li.push(`Safra em andamento (${R.atual.label}): linha fina no gráfico.`);
+  const ol=document.createElement('ol');ol.className='how';li.forEach(t=>{const e=document.createElement('li');e.textContent=t;ol.appendChild(e);});q.appendChild(ol);
+  $('txt').textContent=resumo();
+  ro1=ro1||new ResizeObserver(g1);ro1.observe($('g1'));ro2=ro2||new ResizeObserver(g2);ro2.observe($('g2'));g1();g2();
+  setTimeout(()=>$('res').scrollIntoView({behavior:'smooth'}),80);
+}
+function resumo(){
+  const a=R.alvo;if(!a)return '';
+  const pior3=R.comp.slice().sort((x,y)=>x.integ-y.integ).slice(0,3).map(s=>`${s.label} (${pct(s.anom)})`).join('; ');
+  return [
+    `SATÉLITE — ${META.nome||'Lavoura'}`,
+    `Fonte: Embrapa SATVeg, NDVI MODIS 250 m, ${R.total} safras de ${NOME[R.tipo]} (${R.comp[0]?.y}–${R.comp[R.comp.length-1]?.y}). Ponto ${META.p.lat.toFixed(5)}, ${META.p.lon.toFixed(5)}; ${META.usados}/${META.lidos} pixels concordantes.`,
+    a.completa?`${a.label}: vigor acumulado ${pct(a.anom)} em relação à mediana histórica do mesmo ponto; ${a.rank}ª pior de ${R.total} safras. Pico de NDVI ${fmtN(a.pico)} (normal ${fmtN(R.RP.m)}, ${pct(a.picoAnom)}).`:`${a.label}: safra incompleta, sem conclusão.`,
+    R.ini?`Abaixo da faixa normal (pior que 90% dos anos) de ${fmtD(R.ini)} a ${fmtD(R.fim)}; maior queda em ${fmtD(R.pior.d)} (NDVI ${fmtN(R.pior.v)} contra ${fmtN(R.pior.n)} normal).`:'Não ficou abaixo da faixa normal em nenhuma data.',
+    `Conclusão: ${R.nivel==='bad'?'quebra forte de safra':R.nivel==='mid'?'queda moderada de safra':R.nivel==='ok'?'safra dentro do normal':'sem conclusão'}.`,
+    `Piores safras da série: ${pior3}.`,
+    META.demo?'ATENÇÃO: DADOS FICTÍCIOS DE EXEMPLO.':'',
+    'Indício técnico por satélite; confirmar com laudo agronômico.'
+  ].filter(Boolean).join('\n');
+}
+
+/* ---------- imagem do laudo ---------- */
+async function svgImg(svg){const s=new XMLSerializer().serializeToString(svg).replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);await im.decode();return im;}
+$('png').onclick=async()=>{
+  try{
+    const W=1080,c=document.createElement('canvas'),x=c.getContext('2d');c.width=W;c.height=1500;
+    x.fillStyle='#fff';x.fillRect(0,0,W,1500);
+    const col=R.nivel==='bad'?'#a8281e':R.nivel==='mid'?'#9a6200':R.nivel==='ok'?'#1c6a3c':'#56655b';
+    x.fillStyle=col;x.fillRect(0,0,W,250);x.fillStyle='#fff';
+    x.font='600 26px "Public Sans",sans-serif';x.fillText(`${META.nome||'Lavoura'} · ${R.alvo.label}`,48,64);
+    x.font='800 78px "Public Sans",sans-serif';x.fillText($('verd').querySelector('.big').textContent,48,160);
+    x.font='500 28px "Public Sans",sans-serif';x.fillText($('verd').querySelector('p').textContent.slice(0,70),48,212);
+    const i1=await svgImg($('g1')),i2=await svgImg($('g2'));
+    x.fillStyle='#14241a';x.font='700 30px "Public Sans",sans-serif';x.fillText('A safra contra o normal do próprio chão',48,310);
+    x.drawImage(i1,40,330,W-80,(W-80)*$('g1').clientHeight/$('g1').clientWidth);
+    const y2=330+(W-80)*$('g1').clientHeight/$('g1').clientWidth+60;
+    x.fillText('Todas as safras (vigor acumulado)',48,y2);x.drawImage(i2,40,y2+20,W-80,(W-80)*$('g2').clientHeight/$('g2').clientWidth);
+    let y=y2+40+(W-80)*$('g2').clientHeight/$('g2').clientWidth;x.font='400 22px "Public Sans",sans-serif';x.fillStyle='#56655b';
+    const wrap=t=>{const w=t.split(' ');let l='';w.forEach(p=>{if(x.measureText(l+p).width>W-96){x.fillText(l,48,y);y+=30;l='';}l+=p+' ';});x.fillText(l,48,y);y+=34;};
+    resumo().split('\n').slice(1,5).forEach(wrap);
+    wrap('Bortolo & Carvalho Advogados Associados · Fonte: Embrapa SATVeg. Indício técnico; não substitui laudo agronômico.');
+    const out=document.createElement('canvas');out.width=W;out.height=Math.min(1500,y+20);out.getContext('2d').drawImage(c,0,0);
+    out.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`satelite-${(META.nome||'lavoura').replace(/[^\wÀ-ÿ-]+/g,'-')}.png`;document.body.appendChild(a);a.click();a.remove();},'image/png');
+  }catch(e){toastMsg('Não deu para gerar a imagem. Tire um print da tela.');}
+};
+$('cp').onclick=async()=>{try{await navigator.clipboard.writeText($('txt').textContent);toastMsg('Resumo copiado ✓');}catch(_){toastMsg('Selecione o texto e copie.');}};
+function toastMsg(t){$('msg').textContent=t;$('cfgMsg').textContent=t;}
+
+/* ---------- fluxo ---------- */
+let tipoSel='auto';
+$('tipo').querySelectorAll('button').forEach(b=>b.onclick=()=>{tipoSel=b.dataset.t;$('tipo').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));if(S){R=analisar(S,tipoSel==='auto'?autoTipo(S):tipoSel);render();}});
+function erro(e){
+  const m={nokey:'Falta a chave da Embrapa. Abra "Chave da Embrapa" no fim da página.',auth:'A Embrapa recusou a chave. Confira a Consumer Key e a Secret.',cota:'Acabaram as consultas do plano da Embrapa este mês.',formato:'A Embrapa respondeu num formato inesperado.',
+    rede:'Não foi possível falar com a Embrapa. Se persistir, a API pode estar bloqueando chamadas direto do navegador: me avise que eu ajusto.'};
+  return m[e?.code]||(e?.code==='http'?`Erro da Embrapa (${e.status}). ${e.txt||''}`:m.rede);
+}
+async function rodar(){
+  const p=parseLoc($('coord').value);
+  if(!okBR(p)){$('msg').textContent='Coordenada não reconhecida. Use o formato -23.3103, -51.1628.';return;}
+  LS.set('ultimo',{nome:$('nome').value,coord:$('coord').value});
+  $('go').disabled=true;
+  try{
+    const r=await lerPontos(p,$('multi').checked,(i,n)=>{$('msg').innerHTML=`<span class="spin"></span> Lendo satélite… ponto ${i} de ${n}`;});
+    if(r.s.length<100)throw {code:'http',status:'sem dados',txt:'Série muito curta para este ponto.'};
+    S=r.s;META={nome:$('nome').value.trim(),p,usados:r.usados,lidos:r.lidos,demo:false};
+    R=analisar(S,tipoSel==='auto'?autoTipo(S):tipoSel);render();$('msg').textContent='';
+  }catch(e){$('msg').innerHTML='';const d=document.createElement('div');d.className='err';d.textContent=erro(e);$('msg').appendChild(d);if(e?.code==='nokey')$('cfg').open=true;}
+  finally{$('go').disabled=false;}
+}
+$('go').onclick=rodar;
+$('coord').addEventListener('keydown',e=>{if(e.key==='Enter')rodar();});
+
+/* ---------- chave ---------- */
+['ck','cs','tk','base'].forEach(k=>{const v=LS.get('cfg_'+k,null);if(v)$(k).value=v;});
+$('save').onclick=async()=>{['ck','cs','tk','base'].forEach(k=>LS.set('cfg_'+k,$(k).value.trim()));LS.set('tok',null);
+  $('cfgMsg').innerHTML='<span class="spin"></span> Testando…';
+  try{await token(true);$('cfgMsg').textContent='Chave aceita pela Embrapa ✓';}
+  catch(e){$('cfgMsg').textContent=e?.code==='nokey'&&$('tk').value.trim()?'Token salvo.':erro(e);}};
+
+/* ---------- exemplo (fictício) ---------- */
+$('demo').onclick=()=>{
+  const s=[];let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  for(let t=new Date(2000,1,18);t<new Date();t=new Date(t.getTime()+8*864e5)){
+    const doy=(t-new Date(t.getFullYear(),0,1))/864e5;const ph=((doy+120)%365)/365;
+    const sy=t.getMonth()>=7?t.getFullYear():t.getFullYear()-1;const k=sy===2021?0.62:sy===2008?0.82:1;
+    const crop=Math.exp(-Math.pow((ph-0.38)/0.11,2))*0.58*k;s.push({d:t,v:Math.min(.95,0.24+crop+(rnd()-.5)*0.05)});}
+  S=s;META={nome:'Exemplo',p:{lat:-23.31,lon:-51.16},usados:5,lidos:5,demo:true};$('nome').value='Exemplo';
+  R=analisar(S,tipoSel==='auto'?autoTipo(S):tipoSel,2021);render();$('cfg').open=false;
+};
+
+/* ---------- abrir pela Central ---------- */
+const P=new URLSearchParams(location.search);
+const u=LS.get('ultimo',null);
+if(P.get('lat')&&P.get('lon')){$('coord').value=`${P.get('lat')}, ${P.get('lon')}`;$('nome').value=P.get('nome')||'';}
+else if(P.get('q')){$('coord').value=P.get('q');$('nome').value=P.get('nome')||'';}
+else if(u){$('nome').value=u.nome||'';$('coord').value=u.coord||'';}
+if((P.get('lat')||P.get('q'))&&(LS.get('cfg_ck',null)||LS.get('cfg_tk',null))&&okBR(parseLoc($('coord').value)))rodar();
+else if(!LS.get('cfg_ck',null)&&!LS.get('cfg_tk',null))$('cfg').open=true;
+}
+</script>
+</body>
+</html>
