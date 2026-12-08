@@ -76,6 +76,10 @@ ol.how{padding-left:22px;margin:8px 0 0;font-size:15px}ol.how li{margin-bottom:6
   <label for="coord">Coordenadas ou link do Google Maps</label>
   <input id="coord" placeholder="-23.3103, -51.1628" inputmode="text" autocomplete="off">
   <p class="hint">No Google Maps, segure o dedo no meio da lavoura e copie os números. Pode colar o link inteiro.</p>
+  <details style="margin-top:10px"><summary style="font-weight:600">📐 Contorno da lavoura (opcional, mais preciso)</summary>
+    <textarea id="poli" rows="5" placeholder="-23.3101, -51.1630&#10;-23.3101, -51.1590&#10;-23.3130, -51.1590&#10;-23.3130, -51.1630" style="width:100%;font:inherit;font-size:15px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);margin-top:8px"></textarea>
+    <p class="hint">Cole os cantos da lavoura, um ponto por linha (mínimo 3), tirados do Google Maps. A análise usa a média de todos os pixels dentro da área inteira, com 1 consulta só. Se ficar em branco, usa o ponto acima.</p>
+  </details>
   <label>Safra para analisar</label>
   <div class="seg" id="tipo">
     <button data-t="auto" class="on">Automático</button>
@@ -132,8 +136,8 @@ ol.how{padding-left:22px;margin:8px 0 0;font-size:15px}ol.how li{margin-bottom:6
   <div class="row" style="margin-top:12px"><button class="btn pri" id="save">Salvar e testar</button><button class="btn" id="demo">Ver tela de exemplo</button></div>
   <p class="hint" id="cfgMsg"></p>
   <details style="margin-top:10px"><summary style="font-weight:500;color:var(--mut)">Avançado</summary>
-    <label for="base">Endereço da API</label><input id="base" value="https://api.cnptia.embrapa.br/satveg/v1">
-    <p class="hint">Cada análise usa 1 consulta (ou 5 na precisão máxima). Resultados ficam guardados 7 dias neste aparelho para não gastar consulta de novo.</p>
+    <label for="base">Endereço da API</label><input id="base" value="https://api.cnptia.embrapa.br/satveg/v2">
+    <p class="hint">Cada análise usa 1 consulta (ou 5 na precisão máxima; 1 com contorno). Resultados ficam guardados 7 dias neste aparelho para não gastar consulta de novo.</p>
   </details>
 </details>
 
@@ -182,19 +186,31 @@ function pickSeries(j){
   const out=[];for(let i=0;i<Math.min(v.length,d.length);i++){const dt=pd(d[i]),x=parseFloat(v[i]);if(dt&&!isNaN(x)&&x>-0.2&&x<=1)out.push({d:dt,v:x});}
   out.sort((a,b)=>a.d-b.d);return out;
 }
-async function serie(p){
-  const key=`s_${p.lat.toFixed(4)}_${p.lon.toFixed(4)}`;const c=LS.get(key,null);
+async function chamar(rota,corpo,key){
+  const c=LS.get(key,null);
   if(c&&c.t>Date.now()-7*864e5)return c.s.map(x=>({d:new Date(x[0]),v:x[1]}));
   const base=$('base').value.trim().replace(/\/$/,'');
-  const q=`tipoPerfil=ndvi&satelite=comb&latitude=${p.lat.toFixed(6)}&longitude=${p.lon.toFixed(6)}&preFiltro=3&filtro=sav&parametroFiltro=3`;
+  const body=JSON.stringify({tipoPerfil:'ndvi',satelite:'comb',preFiltro:3,filtro:'sav',parametroFiltro:3,...corpo});
+  const go=t=>fetch(`${base}/${rota}`,{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json',Accept:'application/json'},body});
   let t=await token();
-  let r=await fetch(`${base}/series?${q}`,{headers:{Authorization:'Bearer '+t,Accept:'application/json'}});
-  if(r.status===401){t=await token(true);r=await fetch(`${base}/series?${q}`,{headers:{Authorization:'Bearer '+t,Accept:'application/json'}});}
+  let r=await go(t);
+  if(r.status===401){t=await token(true);r=await go(t);}
   if(r.status===429)throw {code:'cota'};
-  if(!r.ok)throw {code:'http',status:r.status,txt:(await r.text()).slice(0,200)};
+  if(!r.ok){const tx=await r.text();let m=tx;try{const j=JSON.parse(tx);m=j.user_message||j.detail||j.title||tx;}catch(_){}throw {code:'http',status:r.status,txt:String(m).slice(0,200)};}
   const s=pickSeries(await r.json());
   LS.set(key,{t:Date.now(),s:s.map(x=>[x.d.getTime(),x.v])});
   return s;
+}
+const serie=p=>chamar('series',{latitude:+p.lat.toFixed(6),longitude:+p.lon.toFixed(6)},`v2s_${p.lat.toFixed(4)}_${p.lon.toFixed(4)}`);
+function parsePoli(t){
+  const pts=String(t||'').split(/\n|;/).map(l=>parseLoc(l)).filter(okBR);
+  if(pts.length<3)return null;
+  const f=pts[0],l=pts[pts.length-1];if(f.lat!==l.lat||f.lon!==l.lon)pts.push(f);
+  return pts;
+}
+async function seriePoli(pts){
+  const poligono=pts.map(p=>`${p.lon.toFixed(6)} ${p.lat.toFixed(6)}`).join(',');
+  return chamar('seriespoligono',{poligono,todasEstatisticas:false},'v2p_'+poligono.length+'_'+poligono.slice(0,40)+poligono.slice(-20));
 }
 
 /* ---------- análise ---------- */
@@ -318,10 +334,10 @@ function render(){
   // qualidade
   const q=$('cQual');q.innerHTML='<h2>Confiabilidade</h2>';
   const li=[];
-  li.push(`Ponto ${META.p.lat.toFixed(5)}, ${META.p.lon.toFixed(5)} · ${META.usados} de ${META.lidos} pixel(s) de 250 m concordaram e entraram na média.`);
+  li.push(META.area?`Área inteira da lavoura (contorno com ${META.area} pontos): média de todos os pixels de 250 m dentro dela.`:`Ponto ${META.p.lat.toFixed(5)}, ${META.p.lon.toFixed(5)} · ${META.usados} de ${META.lidos} pixel(s) de 250 m concordaram e entraram na média.`);
   li.push(`${R.total} safras completas de ${NOME[R.tipo]} desde ${R.comp[0]?.y}. Imagens desta safra: ${a?Math.round(Math.min(1,a.cobertura)*100):0}% do esperado.`);
   if(R.amplMed<0.2)li.push('⚠️ O ponto quase não tem ciclo de lavoura (pode ser pasto, mata ou cana). Confira no mapa se o ponto está dentro da lavoura.');
-  if(META.usados<META.lidos)li.push(`${META.lidos-META.usados} pixel(s) vizinho(s) descartado(s) por terem comportamento diferente (estrada, mata, pasto ou outra cultura).`);
+  if(!META.area&&META.usados<META.lidos)li.push(`${META.lidos-META.usados} pixel(s) vizinho(s) descartado(s) por terem comportamento diferente (estrada, mata, pasto ou outra cultura).`);
   if(R.atual&&R.atual!==a)li.push(`Safra em andamento (${R.atual.label}): linha fina no gráfico.`);
   const ol=document.createElement('ol');ol.className='how';li.forEach(t=>{const e=document.createElement('li');e.textContent=t;ol.appendChild(e);});q.appendChild(ol);
   $('txt').textContent=resumo();
@@ -333,7 +349,7 @@ function resumo(){
   const pior3=R.comp.slice().sort((x,y)=>x.integ-y.integ).slice(0,3).map(s=>`${s.label} (${pct(s.anom)})`).join('; ');
   return [
     `SATÉLITE — ${META.nome||'Lavoura'}`,
-    `Fonte: Embrapa SATVeg, NDVI MODIS 250 m, ${R.total} safras de ${NOME[R.tipo]} (${R.comp[0]?.y}–${R.comp[R.comp.length-1]?.y}). Ponto ${META.p.lat.toFixed(5)}, ${META.p.lon.toFixed(5)}; ${META.usados}/${META.lidos} pixels concordantes.`,
+    `Fonte: Embrapa SATVeg, NDVI MODIS 250 m, ${R.total} safras de ${NOME[R.tipo]} (${R.comp[0]?.y}–${R.comp[R.comp.length-1]?.y}). ${META.area?`Área da lavoura (contorno de ${META.area} pontos, centro ${META.p.lat.toFixed(5)}, ${META.p.lon.toFixed(5)}), média dos pixels.`:`Ponto ${META.p.lat.toFixed(5)}, ${META.p.lon.toFixed(5)}; ${META.usados}/${META.lidos} pixels concordantes.`}`,
     a.completa?`${a.label}: vigor acumulado ${pct(a.anom)} em relação à mediana histórica do mesmo ponto; ${a.rank}ª pior de ${R.total} safras. Pico de NDVI ${fmtN(a.pico)} (normal ${fmtN(R.RP.m)}, ${pct(a.picoAnom)}).`:`${a.label}: safra incompleta, sem conclusão.`,
     R.ini?`Abaixo da faixa normal (pior que 90% dos anos) de ${fmtD(R.ini)} a ${fmtD(R.fim)}; maior queda em ${fmtD(R.pior.d)} (NDVI ${fmtN(R.pior.v)} contra ${fmtN(R.pior.n)} normal).`:'Não ficou abaixo da faixa normal em nenhuma data.',
     `Conclusão: ${R.nivel==='bad'?'quebra forte de safra':R.nivel==='mid'?'queda moderada de safra':R.nivel==='ok'?'safra dentro do normal':'sem conclusão'}.`,
@@ -379,14 +395,17 @@ function erro(e){
   return m[e?.code]||(e?.code==='http'?`Erro da Embrapa (${e.status}). ${e.txt||''}`:m.rede);
 }
 async function rodar(){
-  const p=parseLoc($('coord').value);
+  const poli=parsePoli($('poli').value);
+  if($('poli').value.trim()&&!poli){$('msg').textContent='Contorno não reconhecido. Cole pelo menos 3 pontos, um por linha, no formato -23.3103, -51.1628.';return;}
+  let p=parseLoc($('coord').value);
+  if(poli&&!okBR(p))p={lat:poli.slice(0,-1).reduce((a,x)=>a+x.lat,0)/(poli.length-1),lon:poli.slice(0,-1).reduce((a,x)=>a+x.lon,0)/(poli.length-1)};
   if(!okBR(p)){$('msg').textContent='Coordenada não reconhecida. Use o formato -23.3103, -51.1628.';return;}
   LS.set('ultimo',{nome:$('nome').value,coord:$('coord').value});
   $('go').disabled=true;
   try{
-    const r=await lerPontos(p,$('multi').checked,(i,n)=>{$('msg').innerHTML=`<span class="spin"></span> Lendo satélite… ponto ${i} de ${n}`;});
+    const r=poli?(($('msg').innerHTML='<span class="spin"></span> Lendo satélite da área inteira…'),{s:await seriePoli(poli),usados:0,lidos:0,area:poli.length-1}):await lerPontos(p,$('multi').checked,(i,n)=>{$('msg').innerHTML=`<span class="spin"></span> Lendo satélite… ponto ${i} de ${n}`;});
     if(r.s.length<100)throw {code:'http',status:'sem dados',txt:'Série muito curta para este ponto.'};
-    S=r.s;META={nome:$('nome').value.trim(),p,usados:r.usados,lidos:r.lidos,demo:false};
+    S=r.s;META={nome:$('nome').value.trim(),p,usados:r.usados,lidos:r.lidos,area:r.area||0,demo:false};
     R=analisar(S,tipoSel==='auto'?autoTipo(S):tipoSel);render();$('msg').textContent='';
   }catch(e){$('msg').innerHTML='';const d=document.createElement('div');d.className='err';d.textContent=erro(e);$('msg').appendChild(d);if(e?.code==='nokey')$('cfg').open=true;}
   finally{$('go').disabled=false;}
@@ -395,7 +414,7 @@ $('go').onclick=rodar;
 $('coord').addEventListener('keydown',e=>{if(e.key==='Enter')rodar();});
 
 /* ---------- chave ---------- */
-['ck','cs','tk','base'].forEach(k=>{const v=LS.get('cfg_'+k,null);if(v)$(k).value=v;});
+['ck','cs','tk','base'].forEach(k=>{let v=LS.get('cfg_'+k,null);if(k==='base'&&v&&/\/v1\/?$/.test(v)){v=v.replace(/\/v1\/?$/,'/v2');LS.set('cfg_base',v);}if(v)$(k).value=v;});
 $('save').onclick=async()=>{['ck','cs','tk','base'].forEach(k=>LS.set('cfg_'+k,$(k).value.trim()));LS.set('tok',null);
   $('cfgMsg').innerHTML='<span class="spin"></span> Testando…';
   try{await token(true);$('cfgMsg').textContent='Chave aceita pela Embrapa ✓';}
