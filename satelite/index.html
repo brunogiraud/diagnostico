@@ -132,7 +132,7 @@ ol.how{padding-left:22px;margin:8px 0 0;font-size:15px}ol.how li{margin-bottom:6
   <p class="hint">Fica salva só neste aparelho. Cadastro grátis em agroapi.cnptia.embrapa.br → contratar a API SATVeg → criar uma aplicação → copiar as chaves.</p>
   <label for="ck">Consumer Key</label><input id="ck" autocomplete="off">
   <label for="cs">Consumer Secret</label><input id="cs" type="password" autocomplete="off">
-  <label for="tk">Ou cole um Access Token pronto</label><input id="tk" autocomplete="off" placeholder="opcional">
+  <label for="tk">Access Token pronto (recomendado)</label><input id="tk" autocomplete="off" placeholder="opcional">
   <div class="row" style="margin-top:12px"><button class="btn pri" id="save">Salvar e testar</button><button class="btn" id="demo">Ver tela de exemplo</button></div>
   <p class="hint" id="cfgMsg"></p>
   <details style="margin-top:10px"><summary style="font-weight:500;color:var(--mut)">Avançado</summary>
@@ -417,8 +417,10 @@ $('coord').addEventListener('keydown',e=>{if(e.key==='Enter')rodar();});
 ['ck','cs','tk','base'].forEach(k=>{let v=LS.get('cfg_'+k,null);if(k==='base'&&v&&/\/v1\/?$/.test(v)){v=v.replace(/\/v1\/?$/,'/v2');LS.set('cfg_base',v);}if(v)$(k).value=v;});
 $('save').onclick=async()=>{['ck','cs','tk','base'].forEach(k=>LS.set('cfg_'+k,$(k).value.trim()));LS.set('tok',null);
   $('cfgMsg').innerHTML='<span class="spin"></span> Testando…';
-  try{await token(true);$('cfgMsg').textContent='Chave aceita pela Embrapa ✓';}
-  catch(e){$('cfgMsg').textContent=e?.code==='nokey'&&$('tk').value.trim()?'Token salvo.':erro(e);}};
+  try{const t=await token(true);const base=$('base').value.trim().replace(/\/$/,'');
+    const r=await fetch(`${base}/health`,{headers:{Authorization:'Bearer '+t,Accept:'application/json'}});
+    $('cfgMsg').textContent=r.ok?'Conectado à Embrapa ✓ Já pode analisar.':r.status===401?'A Embrapa recusou o token. Gere um novo no portal.':`A Embrapa respondeu com erro ${r.status}.`;}
+  catch(e){$('cfgMsg').textContent=e?.code?erro(e):($('tk').value.trim()?'O navegador não conseguiu falar com a Embrapa nem com o token. Me avise que eu monto outro caminho.':'O navegador não consegue pedir o token direto à Embrapa. Cole um Access Token pronto no campo acima (veja as instruções) e toque de novo em Salvar e testar.');}};
 
 /* ---------- exemplo (fictício) ---------- */
 $('demo').onclick=()=>{
